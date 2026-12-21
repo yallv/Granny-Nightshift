@@ -141,6 +141,7 @@ public sealed partial class Nightshift
     }
     void ChangeGSize(float v){gSize=v;if(model)model.localScale=baseScale*v;}
     void ResetFeatures(){
+        RestoreTextures();
         StopMusic();
         if(flying)EndFlight(true);
         foreach(var f in flags.ToArray())Set(f,false);

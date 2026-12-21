@@ -47,6 +47,7 @@ public sealed partial class Nightshift : MelonMod
         }catch(Exception e){LoggerInstance.Error("Windows Desktop Runtime 6: "+e.Message);}
     }
     void ResetScene(int index){
+        RestoreTextures();
         resetting=true;
         try{
         if(open)Close();
@@ -94,6 +95,7 @@ public sealed partial class Nightshift : MelonMod
             if(!ready && Now>nextScan){nextScan=Now+.35f;Bind();}
             if(!ready)return;
             CheckMusic();
+            CheckTexturePack();
             if(!p){ResetScene(3);return;}
             if((!InHouse || p.menuEnabled) && open)Close();
             if(!InHouse && flying)EndFlight(true);

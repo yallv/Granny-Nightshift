@@ -1,13 +1,13 @@
 public sealed partial class Nightshift
 {
     int page,group,itemPage;
-    readonly string[] tabs={"Обзор","Игрок","Противники","Телепорт","Предметы","ESP и HUD","Камера и звук","Хаос","Угар"};
-    readonly string[] icons={"\uE80F","\uE77B","\uE7BA","\uE707","\uE8B7","\uE7C4","\uE714","\uE945","\uE8D6"};
+    readonly string[] tabs={"Обзор","Игрок","Противники","Телепорт","Предметы","ESP и HUD","Камера и звук","Хаос","Угар","Текстуры"};
+    readonly string[] icons={"\uE80F","\uE77B","\uE7BA","\uE707","\uE8B7","\uE7C4","\uE714","\uE945","\uE8D6","\uE91B"};
     readonly string[] presets={"Разведка","Песочница","Переполох"};
     readonly string[] groups={"Все","Ключи","Инструменты","Авто","Оружие","Разное"};
     readonly string[] subtitles={
         "Режимы и быстрые действия","Перемещение и взаимодействие","Поведение обитателей дома","12 мест и своя точка возврата",
-        "Вещи в доме по расстоянию от игрока","Силуэт Granny и метки сквозь стены","Обзор, освещение и звук игры","Время, масштаб и физика предметов","Своя музыка, свет и цветной туман"
+        "Вещи в доме по расстоянию от игрока","Силуэт Granny и метки сквозь стены","Обзор, освещение и звук игры","Время, масштаб и физика предметов","Своя музыка, свет и цветной туман","Импорт ZIP и восстановление текстур"
     };
     float left=>224;
     float span=>W-left-22;
@@ -73,7 +73,7 @@ public sealed partial class Nightshift
         var st=d.g.Save();d.g.ScaleTransform(.88f,.88f);d.Logo();d.g.Restore(st);d.L(17,82,185,82,line);
         d.Label("РАЗДЕЛЫ",23,108);
         for(int i=0;i<tabs.Length;i++){
-            int n=i;float y=126+i*43;
+            int n=i;float y=126+i*42;
             bool over=HitAt(12,y,178,37,tabs[n],()=>SwitchPage(n));
             if(page==i || over)d.Box(12,y,178,37,8,page==i?"213B39":hot);
             string c=page==i?mint:over?white:"B0BACD";
@@ -107,6 +107,7 @@ public sealed partial class Nightshift
             case 6:Vision(d);break;
             case 7:Chaos(d);break;
             case 8:Party(d);break;
+            case 9:TexturePackPage(d);break;
         }
         if(page is 1 or 2 or 5 or 6 or 7){
             if(span>workSpan)Shortcuts(d);
