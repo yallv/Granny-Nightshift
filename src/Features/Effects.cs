@@ -41,7 +41,7 @@ public sealed partial class Nightshift
         if(enabled)flags.Add(f);else flags.Remove(f);
         dirty=true;
         switch(f){
-            case Opt.Freeze: PauseAgent(granny,enabled,0);break;
+            case Opt.Freeze: if(dancer==null)PauseAgent(granny,enabled,0);break;
             case Opt.Mother: PauseAgent(mother,enabled,1);break;
             case Opt.Spider: if(spider)spider.enabled=!enabled;break;
             case Opt.Guard: if(granny){granny.dontHitPlayer=enabled||baseHit;granny.attackDistance=enabled?-100:attack;}break;
@@ -141,6 +141,8 @@ public sealed partial class Nightshift
     }
     void ChangeGSize(float v){gSize=v;if(model)model.localScale=baseScale*v;}
     void ResetFeatures(){
+        StopDance();
+        danceFault=false;
         StopMusic();
         if(flying)EndFlight(true);
         foreach(var f in flags.ToArray())Set(f,false);

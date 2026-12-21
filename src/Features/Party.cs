@@ -50,6 +50,7 @@ public sealed partial class Nightshift
         RenderSettings.fogColor=Color.HSVToRGB(Mathf.Repeat(Now*.115f*cycle,1),.82f,.66f);
     }
     void ClearParty(){
+        StopDance();
         StopMusic();
         foreach(var b in sun.Concat(beams))if(b)O.Destroy(b.gameObject);
         hadBright=false;
@@ -73,12 +74,14 @@ public sealed partial class Nightshift
         Step(d,0,2,"Темп цветов","Скорость смены оттенков",cycle,.25f,3,.25f,v=>cycle=v);
         Toggle(d,1,2,"Фуллбрайт","Равномерное освещение",Opt.Bright);
         float y=start+rowHeight*3+4;
-        bool dance=On(Opt.Spin)&&On(Opt.Disco)&&On(Opt.Rainbow);
+        bool dance=PartyActive;
         Button(d,left,y,212,37,dance?"Выключить дискотеку":"Начать дискотеку",()=>{
             Set(Opt.Rainbow,!dance);Set(Opt.Spin,!dance);Set(Opt.Disco,!dance);
             if(!dance && !playing && tracks.Count>0)PlayPause();else if(dance)StopMusic();
         },!dance,"\uE945");
-        d.T("Свет, туман и выбранный трек",left+229,y+18,13,low);
+        if(dance && G)
+            Button(d,left+224,y,Math.Min(272,span-540),37,"F9  ·  "+DanceName+"  →",NextMove);
+        else d.T("Свет, туман и выбранный трек",left+229,y+18,13,low);
         Button(d,end-303,y,166,37,picking?"Выбор файла…":"Добавить трек",SelectMusic,false,"\uE710");
         Button(d,end-126,y,126,37,"Обновить",()=>{RefreshTracks();Toast("В плейлисте   /   "+tracks.Count);});
         y+=49;

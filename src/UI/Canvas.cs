@@ -161,6 +161,7 @@ public sealed partial class Nightshift
         }
     }
     void CleanupUI(){
+        ReleaseTextures();
         ClearESP();ClearParty();menu?.Dispose();shade?.Dispose();toast?.Dispose();
         foreach(var a in hud)a.Dispose();hud.Clear();
         menu=shade=toast=null;hits.Clear();

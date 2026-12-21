@@ -13,7 +13,7 @@ global using V=UnityEngine.Vector3;
 using System.Reflection;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
-[assembly: MelonInfo(typeof(Nightshift), "Nightshift", "1.1.0", "Nightshift")]
+[assembly: MelonInfo(typeof(Nightshift), "Nightshift", "1.2.0", "Nightshift")]
 [assembly: MelonGame("DVloper","Granny")]
 [assembly: MelonOptionalDependencies("System.Drawing.Common")]
 public sealed partial class Nightshift : MelonMod
@@ -74,6 +74,7 @@ public sealed partial class Nightshift : MelonMod
         pick=One<PickUp>();inv=One<InventoryController>();
         Snapshot();
         ready=true;
+        LoadSavedPack();
         LoggerInstance.Msg($"House ready. Camera {cam.name}, day {day?.daysCounter}, Granny {G}");
         Toast("F1   /   INSERT     ·     NIGHTSHIFT",5);
     }
@@ -94,10 +95,12 @@ public sealed partial class Nightshift : MelonMod
             if(!ready && Now>nextScan){nextScan=Now+.35f;Bind();}
             if(!ready)return;
             CheckMusic();
+            FinishPackImport();
             if(!p){ResetScene(3);return;}
             if((!InHouse || p.menuEnabled) && open)Close();
             if(!InHouse && flying)EndFlight(true);
             if(k!=null && Application.isFocused){
+                if(k.f9Key.wasPressedThisFrame && PartyActive) NextMove();
                 if(k.f1Key.wasPressedThisFrame || k.insertKey.wasPressedThisFrame){
                     if(open)Close();
                     else if(Walking && Time.timeScale>0)Open();
@@ -105,7 +108,7 @@ public sealed partial class Nightshift : MelonMod
                     return;
                 }
                 if(open){
-                    if(k.f8Key.wasPressedThisFrame){ResetFeatures();Toast("Эффекты отключены");}
+                    if(k.f8Key.wasPressedThisFrame)ResetAll();
                     if(k.escapeKey.wasPressedThisFrame){Close();return;}
                     if(k.tabKey.wasPressedThisFrame)SwitchPage((page+1)%tabs.Length);
                     HandleMouse();
@@ -116,7 +119,7 @@ public sealed partial class Nightshift : MelonMod
                     if(k.f5Key.wasPressedThisFrame)SaveMark();
                     if(k.f6Key.wasPressedThisFrame)Warp(mark,"Метка");
                     if(k.f7Key.wasPressedThisFrame)Flip(Opt.Haste);
-                    if(k.f8Key.wasPressedThisFrame){ResetFeatures();Toast("Эффекты отключены");}
+                    if(k.f8Key.wasPressedThisFrame)ResetAll();
                     if(!flying && On(Opt.Jump) && k.spaceKey.wasPressedThisFrame && p.character.isGrounded){
                         Jump();
                     }
@@ -134,6 +137,7 @@ public sealed partial class Nightshift : MelonMod
     public override void OnLateUpdate(){
         if(!ready || faulted)return;
         try{
+            DanceTick();
             if(open){
                 if(Cursor.lockState!=CursorLockMode.None)Cursor.lockState=CursorLockMode.None;
                 if(!Cursor.visible)Cursor.visible=true;
@@ -144,6 +148,9 @@ public sealed partial class Nightshift : MelonMod
                 UpdateHud();
             }
         }catch(Exception e){Fail(e);}
+    }
+    public override void OnDeinitializeMelon(){
+        if(loaded)ResetScene(-1);
     }
     void Fail(Exception e){
         if(faulted)return;
@@ -168,7 +175,7 @@ public sealed partial class Nightshift : MelonMod
         HideHud();if(toast!=null)toast.Show(false);
         hovered=-1;notice="";dirty=true;
         if(page==4)ScanLoot();
-        if(page==8 || page==0)RefreshTracks();
+        if(page==8 || page==0)RefreshTracks(); if(page==9)RefreshPacks();
         Render();
     }
     void Close(){
@@ -185,9 +192,9 @@ public sealed partial class Nightshift : MelonMod
         var m=Mouse.current;if(m==null)return;
         var pos=m.position.ReadValue();
         PointAt((pos.x-Screen.width*.5f)/scale+W*.5f,(Screen.height*.5f-pos.y)/scale+H*.5f,m.leftButton.wasPressedThisFrame);
-        if((page==4 || page==8) && open){
+        if((page==4 || page==8 || page==9) && open){
             var wheel=m.scroll.ReadValue().y;
-            if(Math.Abs(wheel)>0){if(page==4)ChangeItems(wheel>0?-1:1);else PlaylistMove(wheel>0?-1:1);}
+            if(Math.Abs(wheel)>0){if(page==4)ChangeItems(wheel>0?-1:1);else if(page==9)MovePackPage(wheel>0?-1:1);else PlaylistMove(wheel>0?-1:1);}
         }
     }
     void PointAt(float x,float y,bool click){

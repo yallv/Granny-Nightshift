@@ -1,13 +1,13 @@
 public sealed partial class Nightshift
 {
     int page,group,itemPage;
-    readonly string[] tabs={"Обзор","Игрок","Противники","Телепорт","Предметы","ESP и HUD","Камера и звук","Хаос","Угар"};
-    readonly string[] icons={"\uE80F","\uE77B","\uE7BA","\uE707","\uE8B7","\uE7C4","\uE714","\uE945","\uE8D6"};
+    readonly string[] tabs={"Обзор","Игрок","Противники","Телепорт","Предметы","ESP и HUD","Камера и звук","Хаос","Угар","Текстуры"};
+    readonly string[] icons={"\uE80F","\uE77B","\uE7BA","\uE707","\uE8B7","\uE7C4","\uE714","\uE945","\uE8D6","\uE91B"};
     readonly string[] presets={"Разведка","Песочница","Переполох"};
     readonly string[] groups={"Все","Ключи","Инструменты","Авто","Оружие","Разное"};
     readonly string[] subtitles={
         "Режимы и быстрые действия","Перемещение и взаимодействие","Поведение обитателей дома","12 мест и своя точка возврата",
-        "Вещи в доме по расстоянию от игрока","Силуэт Granny и метки сквозь стены","Обзор, освещение и звук игры","Время, масштаб и физика предметов","Своя музыка, свет и цветной туман"
+        "Вещи в доме по расстоянию от игрока","Силуэт Granny и метки сквозь стены","Обзор, освещение и звук игры","Время, масштаб и физика предметов","Своя музыка, свет и цветной туман","Локальные паки  /  ZIP и папки с PNG или JPG"
     };
     float left=>224;
     float span=>W-left-22;
@@ -20,7 +20,7 @@ public sealed partial class Nightshift
     void SwitchPage(int n){
         page=n;hovered=-1;dirty=true;notice="";
         if(n==4)ScanLoot();
-        if(n==8 || n==0)RefreshTracks();
+        if(n==8 || n==0)RefreshTracks(); if(n==9)RefreshPacks();
     }
     bool HitAt(float x,float y,float w,float h,string label,Action a){
         hits.Add(new Hit(new(x,y,w,h),a,label));return hovered==hits.Count-1;
@@ -73,7 +73,7 @@ public sealed partial class Nightshift
         var st=d.g.Save();d.g.ScaleTransform(.88f,.88f);d.Logo();d.g.Restore(st);d.L(17,82,185,82,line);
         d.Label("РАЗДЕЛЫ",23,108);
         for(int i=0;i<tabs.Length;i++){
-            int n=i;float y=126+i*43;
+            int n=i;float y=126+i*Math.Min(43,(H-277)/9);
             bool over=HitAt(12,y,178,37,tabs[n],()=>SwitchPage(n));
             if(page==i || over)d.Box(12,y,178,37,8,page==i?"213B39":hot);
             string c=page==i?mint:over?white:"B0BACD";
@@ -81,7 +81,7 @@ public sealed partial class Nightshift
             if(page==i)d.Dot(174,y+18,3,mint);
         }
         d.L(19,H-106,184,H-106,line);
-        bool panic=HitAt(12,H-99,178,46,"Сбросить",()=>{ResetFeatures();Toast("Эффекты сброшены. Позиции сохранены");});
+        bool panic=HitAt(12,H-99,178,46,"Сбросить",ResetAll);
         if(panic)d.Box(12,H-99,178,46,9,"37282E");
         d.Icon("\uE777",34,H-76,16,orange);d.T("Сбросить",55,H-76,14,orange,true);d.Key("F8",145,H-76,32);
         d.Dot(27,H-24,3.5f,mint);d.T("Игра на паузе",41,H-25,12.5f,low,true);
@@ -107,6 +107,7 @@ public sealed partial class Nightshift
             case 6:Vision(d);break;
             case 7:Chaos(d);break;
             case 8:Party(d);break;
+            case 9:PackPage(d);break;
         }
         if(page is 1 or 2 or 5 or 6 or 7){
             if(span>workSpan)Shortcuts(d);
