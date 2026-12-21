@@ -2,50 +2,82 @@ using Q = UnityEngine.Quaternion;
 
 public sealed partial class Nightshift
 {
-    static readonly string[] Routines = { "Gangnam Style", "Брейк", "Шаффл", "Вертушка" };
-    const float BeatsPerSecond = 102f / 60f;
-    bool PartyActive => On(Opt.Disco) && On(Opt.Spin) && On(Opt.Rainbow);
-    bool danceFault;
+    static readonly string[] Routines = {
+        "Gangnam Style", "Брейк", "Шаффл", "Вертушка", "Робот",
+        "Казачок", "Флосс", "Волна", "Канкан", "Диско"
+    };
+    enum PlayOrder { Cycle, Shuffle, Repeat }
+    PlayOrder danceOrder;
+    readonly System.Random choreography = new();
+    bool discoRunning, danceEnabled, dancePaused, danceFault, playerTab;
     DanceRig dancer;
-    float firstBeat;
+    float danceRate = 1, danceBeat, lastDanceTime;
     int routine;
     string DanceName => Routines[routine];
 
+    void PickRoutine(int index)
+    {
+        routine = index;
+        danceOrder = PlayOrder.Repeat;
+        EnableDance(true);
+    }
+
+    void EnableDance(bool enabled)
+    {
+        danceEnabled = enabled;
+        dancePaused = danceFault = false;
+        danceBeat = 0;
+        lastDanceTime = Now;
+        if (!enabled) StopDance();
+        dirty = true;
+    }
+
     void NextMove()
     {
-        if (dancer == null) return;
-        firstBeat = Now - ((routine + 1) % Routines.Length) * 8 / BeatsPerSecond;
-        dirty = true;
+        routine = (routine + 1) % Routines.Length;
+        EnableDance(true);
+        if (!open) Toast(DanceName);
     }
 
     void DanceTick()
     {
-        if (!PartyActive || !InHouse || !G || !model || !model.gameObject.activeInHierarchy)
+        if (!danceEnabled || !InHouse || !G || !model || !model.gameObject.activeInHierarchy)
         {
-            if (!PartyActive) danceFault = false;
             StopDance();
             return;
         }
         if (danceFault) return;
         try
         {
+            float now = Now;
             if (dancer == null)
             {
                 dancer = new DanceRig(model, granny.transform, gSize);
-                // The freeze hotkey and the routine share a single AI pause.
                 if (!On(Opt.Freeze)) PauseAgent(granny, true, 0);
                 dancer.Begin();
-                firstBeat = Now;
+                lastDanceTime = now;
                 dirty = true;
             }
-            float beats = Math.Max(0, Now - firstBeat) * BeatsPerSecond;
-            int index = (int)(beats / 8) % Routines.Length;
-            if (index != routine) { routine = index; dirty = true; }
-            dancer.Pose(index, beats % 8, p.transform.position, gSize);
+            // Advance from the current phase so rate changes never jump between poses.
+            if (!dancePaused) danceBeat += Math.Clamp(now - lastDanceTime, 0, .25f) * 1.7f * danceRate;
+            lastDanceTime = now;
+            if (danceBeat >= 8)
+            {
+                danceBeat %= 8;
+                if (danceOrder != PlayOrder.Repeat)
+                {
+                    int step = danceOrder == PlayOrder.Cycle ? 1 : choreography.Next(1, Routines.Length);
+                    routine = (routine + step) % Routines.Length;
+                    dirty = true;
+                }
+            }
+            dancer.Pose(routine, danceBeat, p.transform.position, gSize, On(Opt.BigHead), On(Opt.Bounce));
+            StageTick();
         }
         catch (Exception ex)
         {
             danceFault = true;
+            danceEnabled = false;
             StopDance();
             LoggerInstance.Warning("Dance rig: " + ex.Message);
             Toast("Танец недоступен для этой модели");
@@ -54,13 +86,22 @@ public sealed partial class Nightshift
 
     void StopDance()
     {
+        ReleaseStage();
         if (dancer == null) return;
         var previous = dancer;
         dancer = null;
-        routine = 0;
         dirty = true;
         try { previous.Restore(); }
         finally { if (!On(Opt.Freeze)) PauseAgent(granny, false, 0); }
+    }
+
+    void ResetDances()
+    {
+        discoRunning = playerTab = false;
+        danceRate = 1;
+        danceOrder = PlayOrder.Cycle;
+        routine = 0;
+        EnableDance(false);
     }
 
     // Only the visual skeleton moves. The navigation root stays on its current polygon.
@@ -72,6 +113,7 @@ public sealed partial class Nightshift
         readonly bool animated, visible;
         readonly Q restBasis;
         readonly float units;
+        readonly V headScale;
         readonly List<Joint> joints = new();
         readonly Limb[] arms = new Limb[2], legs = new Limb[2];
         readonly Transform[] toes = new Transform[2], fingers = new Transform[2];
@@ -150,6 +192,7 @@ public sealed partial class Nightshift
             chest = Bind("Spine1");
             neck = Bind("Neck");
             head = Bind("Head");
+            headScale = head.localScale;
             crown = Bind("HeadNub");
             for (int i = 0; i < 2; i++)
             {
@@ -177,6 +220,7 @@ public sealed partial class Nightshift
         public void Restore()
         {
             foreach (var j in joints) j.Reset();
+            if (head) head.localScale = headScale;
             if (visible && prop) prop.enabled = true;
             if (animated && animation) animation.enabled = true;
         }
@@ -190,10 +234,13 @@ public sealed partial class Nightshift
         static float Wave(float beats) => MathF.Sin(2 * MathF.PI * beats);
         static float Cos(float beats) => MathF.Cos(2 * MathF.PI * beats);
 
-        public void Pose(int move, float t, V spectator, float size)
+        static float Lock(float t) => Math.Clamp(Wave(t * .5f) * 3.4f, -1, 1);
+
+        public void Pose(int move, float t, V spectator, float size, bool bigHead, bool trampoline)
         {
             // Derive every frame from the captured pose so rotations cannot accumulate.
             foreach (var j in joints) j.Reset();
+            head.localScale = headScale * (bigHead ? 1.82f : 1);
             V toward = V.ProjectOnPlane(spectator - root.position, V.up);
             if (toward.sqrMagnitude > .04f)
                 facing = Q.RotateTowards(facing, Q.LookRotation(toward, V.up), 140 * Time.unscaledDeltaTime);
@@ -235,6 +282,46 @@ public sealed partial class Nightshift
                     jump = .36f * Math.Max(0, 1 - MathF.Pow((t - 4) / .34f, 2));
                     y = 2.31f + jump - .20f * Cos(t);
                     roll = 8 * swing;
+                    break;
+                case 4: // Robot: lock the chest on alternating half-beats.
+                    float snap = Lock(t);
+                    yaw = 28 * snap;
+                    roll = 10 * Lock(t + .5f);
+                    x = -.16f * snap;
+                    y = 2.07f + .11f * Lock(2 * t);
+                    twist = -18 * Lock(t + .25f);
+                    break;
+                case 5: // Squat and kick on alternate beats.
+                    y = 1.11f + .28f * bounce;
+                    pitch = -10;
+                    roll = -9 * swing;
+                    x = .38f * swing;
+                    break;
+                case 6: // Floss: counter-swing the hips and shoulders.
+                    x = -.43f * swing;
+                    roll = -12 * swing;
+                    twist = 18 * Cos(t * .5f);
+                    y = 2.06f + .13f * bounce;
+                    break;
+                case 7: // Wave from one wrist, across the shoulders, to the other.
+                    roll = 17 * Wave(t * .25f);
+                    twist = 19 * Cos(t * .25f);
+                    pitch = 8 * Wave(t * .5f);
+                    y = 2.12f + .12f * Cos(t * .5f);
+                    x = .30f * Wave(t * .25f);
+                    break;
+                case 8: // Can-can: supporting heel rises before the high kick.
+                    x = .28f * swing;
+                    jump = .18f * Math.Max(0, Cos(t));
+                    y = 2.12f + jump;
+                    pitch = -14 * bounce;
+                    roll = -7 * swing;
+                    break;
+                case 9: // Alternating diagonal points and side steps.
+                    x = .40f * swing;
+                    y = 1.96f + .26f * bounce;
+                    twist = -23 * swing;
+                    roll = 15 * swing;
                     break;
             }
 
@@ -295,6 +382,45 @@ public sealed partial class Nightshift
                         hand = new V(s * (2.03f - 1.4f * reach), 1.35f + 1.42f * reach, .18f);
                         elbow = new V(s, -.3f, -.6f);
                         break;
+                    case 4:
+                        float lockArm = s * Lock(t);
+                        hand = new V(s * (1.30f + .27f * Lock(t + .5f)), 1.14f + .92f * lockArm, .62f);
+                        elbow = new V(s, -lockArm, -.85f);
+                        foot = new V(.58f * s, .30f + .32f * high, .36f * lockArm);
+                        break;
+                    case 5:
+                        foot = new V(s * (.49f + .19f * high), .31f + .72f * high, .22f + 1.94f * high);
+                        hand = new V(-s * .58f, 1.04f + .13f * s, .64f);
+                        elbow = new V(s, -.05f, .22f);
+                        knee = new V(s * .75f, .83f, .95f);
+                        toe = new V(.14f * s, -.26f + 1.12f * high, 1);
+                        break;
+                    case 6:
+                        float cross = Wave(t * .5f + .035f);
+                        float behind = Ease(.0f, .48f, -s * cross) * Ease(-.28f, .28f, Cos(t * .25f + .1f));
+                        hand = new V(.74f * s + 1.22f * cross, .09f + .28f * Math.Abs(cross), .69f - 1.46f * behind);
+                        elbow = new V(s, -.33f, -.34f);
+                        foot = new V(.68f * s, .30f, .08f);
+                        break;
+                    case 7:
+                        float ripple = Wave(t * .25f - s * .27f);
+                        hand = new V(s * (1.87f - .26f * Math.Abs(ripple)), 1.42f + .99f * ripple, .48f);
+                        elbow = new V(s, Wave(t * .25f - s * .12f), -.50f);
+                        foot = new V(.72f * s, .30f, .19f * s);
+                        break;
+                    case 8:
+                        float kick = high * high;
+                        foot = new V(s * (.32f + .41f * high), .30f + jump + 2.63f * kick, 1.67f * high);
+                        knee = new V(.19f * s, 1, .53f);
+                        toe = new V(.10f * s, -.26f + 1.24f * kick, 1);
+                        hand = new V(1.62f * s, 1.02f + .51f * bounce, .37f);
+                        break;
+                    case 9:
+                        float point = .5f + .5f * swing * s;
+                        hand = V.Lerp(new V(.48f * s, .19f, .46f), new V(1.46f * s, 2.64f, .36f), point);
+                        elbow = new V(s, -.16f, -.86f);
+                        foot = new V(s * (.56f + .27f * point), .30f + .22f * high, .28f * high);
+                        break;
                 }
                 V wrist = hips.position + turn * V.Lerp(restHand, hand, weight) * u;
                 V ankle = origin + turn * V.Lerp(restFoot, foot, weight) * u;
@@ -311,13 +437,18 @@ public sealed partial class Nightshift
             }
 
             // Keep the head, feet and wrists above the deck at all supported scales.
-            float low = Math.Min(crown.position.y, head.position.y - .30f * u);
+            float low = Math.Min(crown.position.y, head.position.y - (bigHead ? .60f : .30f) * u);
             for (int i = 0; i < 2; i++)
             {
                 low = Math.Min(low, arms[i].end.position.y - .14f * u);
                 low = Math.Min(low, Math.Min(toes[i].position.y, legs[i].end.position.y - .18f * u));
             }
             if (low < origin.y) hips.position += V.up * (origin.y - low);
+            if (trampoline)
+            {
+                float phase = t % 1;
+                hips.position += V.up * (4 * phase * (1 - phase) * .93f * u);
+            }
         }
     }
 }

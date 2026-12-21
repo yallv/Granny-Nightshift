@@ -180,7 +180,7 @@ public sealed partial class Nightshift
             d.Label("ПЛЕЕР",left,bottom+161);
             MiniPlayer(d,left,bottom+181,span);
         }
-        Strip(d,"F5 сохранит позицию. Вернуться к ней можно по F6.","Музыка и диско",()=>SwitchPage(8));
+        Strip(d,"F5 сохранит позицию. Вернуться к ней можно по F6.","Музыка и диско",ShowPlayer);
     }
     void PlayerPage(Draw d){
         Toggle(d,0,0,"Ускорение","Меняет скорость ходьбы",Opt.Haste,"F7");

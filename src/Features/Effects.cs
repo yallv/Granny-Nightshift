@@ -1,6 +1,6 @@
 public sealed partial class Nightshift
 {
-    enum Opt {Lamp,Freeze,Guard,Blind,Quiet,Traps,Mother,Spider,Jump,Safe,Haste,Steps,Wide,Dark,Disco,Mute,Enemy,Keys,Loot,Cross,Fps,Stats,Red,Zoom,Chams,Outline,Esp,Lines,Bright,Rainbow,Spin}
+    enum Opt {Lamp,Freeze,Guard,Blind,Quiet,Traps,Mother,Spider,Jump,Safe,Haste,Steps,Wide,Dark,Disco,Mute,Enemy,Keys,Loot,Cross,Fps,Stats,Red,Zoom,Chams,Outline,Esp,Lines,Bright,Rainbow,Spin,Confetti,Ring,Spot,BigHead,Bounce}
     readonly HashSet<Opt> flags=new();
     bool On(Opt f)=>flags.Contains(f);
     float walk,sense,hurt,dead,reach,footVol,dropForce,see,walkG,runG,attack,baseFov,baseVol;
@@ -141,7 +141,7 @@ public sealed partial class Nightshift
     }
     void ChangeGSize(float v){gSize=v;if(model)model.localScale=baseScale*v;}
     void ResetFeatures(){
-        StopDance();
+        ResetDances();
         danceFault=false;
         StopMusic();
         if(flying)EndFlight(true);

@@ -13,7 +13,7 @@ global using V=UnityEngine.Vector3;
 using System.Reflection;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
-[assembly: MelonInfo(typeof(Nightshift), "Nightshift", "1.2.0", "Nightshift")]
+[assembly: MelonInfo(typeof(Nightshift), "Nightshift", "1.3.0", "Nightshift")]
 [assembly: MelonGame("DVloper","Granny")]
 [assembly: MelonOptionalDependencies("System.Drawing.Common")]
 public sealed partial class Nightshift : MelonMod
@@ -100,7 +100,7 @@ public sealed partial class Nightshift : MelonMod
             if((!InHouse || p.menuEnabled) && open)Close();
             if(!InHouse && flying)EndFlight(true);
             if(k!=null && Application.isFocused){
-                if(k.f9Key.wasPressedThisFrame && PartyActive) NextMove();
+                if(k.f9Key.wasPressedThisFrame && danceEnabled) NextMove();
                 if(k.f1Key.wasPressedThisFrame || k.insertKey.wasPressedThisFrame){
                     if(open)Close();
                     else if(Walking && Time.timeScale>0)Open();
@@ -192,7 +192,7 @@ public sealed partial class Nightshift : MelonMod
         var m=Mouse.current;if(m==null)return;
         var pos=m.position.ReadValue();
         PointAt((pos.x-Screen.width*.5f)/scale+W*.5f,(Screen.height*.5f-pos.y)/scale+H*.5f,m.leftButton.wasPressedThisFrame);
-        if((page==4 || page==8 || page==9) && open){
+        if((page==4 || (page==8 && playerTab) || page==9) && open){
             var wheel=m.scroll.ReadValue().y;
             if(Math.Abs(wheel)>0){if(page==4)ChangeItems(wheel>0?-1:1);else if(page==9)MovePackPage(wheel>0?-1:1);else PlaylistMove(wheel>0?-1:1);}
         }

@@ -114,7 +114,7 @@ public sealed partial class Nightshift
         Button(d,left,rowY+4*rowHeight,bw,rowHeight-10,"Буллет-тайм   ×0.25",()=>SetTempo(.25f),tempo==.25f);
         Button(d,left+bw+10,rowY+4*rowHeight,bw,rowHeight-10,"Обычное время",()=>SetTempo(1),tempo==1);
         Toggle(d,0,5,"Радужный туман","Цвет меняется плавно",Opt.Rainbow);
-        Button(d,left+bw+10,rowY+5*rowHeight,bw,rowHeight-10,"Музыка и свет",()=>SwitchPage(8));
+        Button(d,left+bw+10,rowY+5*rowHeight,bw,rowHeight-10,"Музыка и свет",ShowPlayer);
         Strip(d,"Импульс действует на свободную мебель и коробки после снятия паузы.");
     }
 }

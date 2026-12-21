@@ -2,12 +2,12 @@
 
 Nightshift — неофициальный мод для Granny 1.3.5 на Windows. В русскоязычном меню можно настроить движение персонажа и поведение противников, перемещаться по дому, подсвечивать предметы и устанавливать текстурпаки.
 
-**[Скачать Nightshift 1.2.0 для Windows](https://github.com/yallv/Granny-Nightshift/releases/download/v1.2.0/Nightshift-1.2.0.zip)** · [Все версии](https://github.com/yallv/Granny-Nightshift/releases)
+**[Скачать Nightshift 1.3.0 для Windows](https://github.com/yallv/Granny-Nightshift/releases/download/v1.3.0/Nightshift-1.3.0.zip)** · [Все версии](https://github.com/yallv/Granny-Nightshift/releases)
 
 ## Установка
 
 1. Установите [MelonLoader 0.7.4](https://github.com/LavaGang/MelonLoader/releases) для Granny 1.3.5 и [.NET Desktop Runtime 6 x64](https://dotnet.microsoft.com/download/dotnet/6.0) для Windows.
-2. Закройте игру. Из архива `Nightshift-1.2.0.zip` скопируйте папки `Mods` и `UserData` в папку с `Granny.exe`. Если такие папки уже есть, объедините их.
+2. Закройте игру. Из архива `Nightshift-1.3.0.zip` скопируйте папки `Mods` и `UserData` в папку с `Granny.exe`. Если такие папки уже есть, объедините их.
 3. Проверьте, что файл `Nightshift.dll` находится в `Mods` рядом с другими модами.
 4. Запустите игру и дождитесь, пока сможете ходить по дому. Нажмите **F1** или **Insert**. В главном меню игры панель мода недоступна.
 
@@ -27,6 +27,7 @@ Nightshift — неофициальный мод для Granny 1.3.5 на Window
 | **F6** | Вернуться к сохранённой метке. |
 | **F7** | Включить или выключить ускорение ходьбы. |
 | **F8** | Сбросить эффекты и вернуть оригинальные текстуры. |
+| **F9** | Перейти к следующей анимации, если она включена. |
 | **Tab** | Перейти к следующей вкладке открытого меню. |
 | **Esc** | Закрыть меню мода. |
 
@@ -61,4 +62,4 @@ Nightshift — неофициальный мод для Granny 1.3.5 на Window
 
 ## Исходный код и сборка
 
-[Исходный код](src/) · [Инструкция по сборке](BUILD.md) · [Скачать исходники версии 1.2.0](https://github.com/yallv/Granny-Nightshift/releases/download/v1.2.0/Nightshift-1.2.0-src.zip)
+[Исходный код](src/) · [Инструкция по сборке](BUILD.md) · [Скачать исходники версии 1.3.0](https://github.com/yallv/Granny-Nightshift/releases/download/v1.3.0/Nightshift-1.3.0-src.zip)
